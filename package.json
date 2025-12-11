@@ -1,0 +1,52 @@
+{
+  "name": "sfdmu-cpq-migration",
+  "displayName": "SFDMU CPQ Migration",
+  "description": "Visual interface for configuring and executing SFDMU CPQ migrations",
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/your-repo.git"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "sfdmu-cpq.openMigrationPanel",
+        "title": "Open CPQ Migration Panel",
+        "category": "SFDMU CPQ"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "sfdmuCpqMigration",
+          "name": "SFDMU CPQ Migration",
+          "when": "true"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package",
+    "package:pre-release": "vsce package --pre-release"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "^20.0.0",
+    "@types/fs-extra": "^11.0.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "fs-extra": "^11.2.0"
+  }
+}
+

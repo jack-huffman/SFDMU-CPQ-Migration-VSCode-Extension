@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SFDMU CPQ Migration</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="main-container">
+        <!-- Configuration Panel -->
+        <div class="config-panel">
+            <h2>Migration Configuration</h2>
+            
+            <!-- Phase Selection -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="phases">
+                    <h3>Phases</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <div id="phase-selection" class="phase-list"></div>
+                </div>
+            </div>
+            
+            <!-- Product2 Option -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="product2">
+                    <h3>Product2 Migration</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="include-product2">
+                        <span>Include Product2 records in migration</span>
+                    </label>
+                    <div id="product2-warning" class="warning hidden">
+                        <strong>⚠️ Note:</strong> When Product2 is excluded, all product configuration records will match to existing Product2 records via ProductCode. ProductCode must be marked as an External ID field in the target org.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Org Configuration -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="source-org">
+                    <h3>Source Org</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="org-config">
+                        <select id="source-org-select" class="org-select">
+                            <option value="">Select org...</option>
+                        </select>
+                        <button id="refresh-orgs" class="btn-secondary">Refresh</button>
+                    </div>
+                    <div class="org-manual">
+                        <label>Or enter manually:</label>
+                        <input type="text" id="source-org-username" placeholder="Username">
+                        <input type="text" id="source-org-instance-url" placeholder="Instance URL">
+                        <input type="text" id="source-org-access-token" placeholder="Access Token (optional)">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section collapsible">
+                <div class="section-header" data-section="target-org">
+                    <h3>Target Org</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="org-config">
+                        <select id="target-org-select" class="org-select">
+                            <option value="">Select org...</option>
+                        </select>
+                    </div>
+                    <div class="org-manual">
+                        <label>Or enter manually:</label>
+                        <input type="text" id="target-org-username" placeholder="Username">
+                        <input type="text" id="target-org-instance-url" placeholder="Instance URL">
+                        <input type="text" id="target-org-access-token" placeholder="Access Token (optional)">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- DML Operation -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="dml-operation">
+                    <h3>DML Operation</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <select id="dml-operation" class="select-input">
+                        <option value="Upsert" selected>Upsert</option>
+                        <option value="Insert">Insert</option>
+                        <option value="Update">Update</option>
+                        <option value="Delete">Delete</option>
+                        <option value="DeleteHierarchy">DeleteHierarchy</option>
+                        <option value="DeleteSource">DeleteSource</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Query Filters -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="filters">
+                    <h3>Query Filters</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="filter-section">
+                        <label>Last Modified Date:</label>
+                        <input type="date" id="modified-since" class="date-input">
+                    </div>
+                    <div class="filter-section">
+                        <h4>Custom Filters</h4>
+                        <div id="custom-filters"></div>
+                        <button id="add-filter" class="btn-secondary">Add Filter</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Output Directory -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="output-dir">
+                    <h3>Output Directory</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <input type="text" id="output-dir" class="text-input" value="cpq-config-only-migration" placeholder="Output directory path">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions Panel -->
+        <div class="actions-panel">
+            <h2>Actions</h2>
+            
+            <!-- Configuration Management -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="config-management">
+                    <h3>Configuration Management</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="config-management">
+                        <div class="config-name-row">
+                            <input type="text" id="config-name" placeholder="Configuration name" class="text-input">
+                            <button id="save-config" class="btn-secondary" title="Save or update configuration">Save</button>
+                        </div>
+                        <div class="config-load-row">
+                            <select id="load-config" class="select-input">
+                                <option value="">Load configuration...</option>
+                            </select>
+                            <button id="delete-config" class="btn-secondary" title="Delete selected configuration">Delete</button>
+                        </div>
+                    </div>
+                    <div class="config-actions">
+                        <button id="export-config" class="btn-secondary">Export</button>
+                        <button id="import-config" class="btn-secondary">Import</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button id="generate-files" class="btn-primary">Generate Migration Phases</button>
+            </div>
+            <div class="help-text">
+                <p><strong>Generate Migration Phases:</strong> Creates the migration phase files. After generating, use the "Run Individual Phases" section below to run each phase.</p>
+            </div>
+            
+            <!-- Individual Phase Execution -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="run-phases">
+                    <h3>Run Individual Phases</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <div id="individual-phases" class="individual-phases">
+                        <p class="info-text">Select phases above, then generate files first. After that, you can run individual phases here.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Confirm Action</h3>
+            </div>
+            <div class="modal-body">
+                <p id="modal-message"></p>
+            </div>
+            <div class="modal-footer">
+                <button id="modal-cancel" class="btn-secondary">Cancel</button>
+                <button id="modal-confirm" class="btn-primary">Confirm</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
+

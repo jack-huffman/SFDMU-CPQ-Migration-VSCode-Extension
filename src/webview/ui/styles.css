@@ -1,0 +1,550 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-size: 13px;
+    color: var(--vscode-foreground);
+    background-color: var(--vscode-editor-background);
+    padding: 0;
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.main-container {
+    display: flex;
+    gap: 20px;
+    flex: 1;
+    min-height: 0;
+    padding: 10px;
+    overflow: hidden;
+}
+
+.config-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+    min-width: 0;
+}
+
+.actions-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding-left: 10px;
+    border-left: 1px solid var(--vscode-panel-border);
+    min-width: 0;
+}
+
+
+h2 {
+    font-size: 18px;
+    margin-bottom: 15px;
+    color: var(--vscode-textLink-foreground);
+}
+
+h3 {
+    font-size: 14px;
+    margin: 15px 0 10px 0;
+    color: var(--vscode-foreground);
+}
+
+h4 {
+    font-size: 12px;
+    margin: 10px 0 5px 0;
+    color: var(--vscode-foreground);
+}
+
+.section {
+    margin-bottom: 20px;
+    padding: 10px;
+    background-color: var(--vscode-input-background);
+    border-radius: 4px;
+}
+
+.section.collapsible {
+    padding: 0;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    cursor: pointer;
+    user-select: none;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.section-header:hover {
+    background-color: var(--vscode-list-hoverBackground);
+}
+
+.section-header h3 {
+    margin: 0;
+    flex: 1;
+}
+
+.collapse-icon {
+    font-size: 10px;
+    color: var(--vscode-foreground);
+    transition: transform 0.2s ease;
+    margin-left: 10px;
+}
+
+.section.collapsed .collapse-icon {
+    transform: rotate(-90deg);
+}
+
+.section-content {
+    padding: 10px;
+    overflow: hidden;
+    max-height: 5000px; /* Large enough to accommodate content */
+    transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.2s ease;
+    opacity: 1;
+}
+
+.section.collapsed .section-content {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.phase-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.phase-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px;
+    background-color: var(--vscode-editor-background);
+    border-radius: 4px;
+    border: 1px solid var(--vscode-panel-border);
+    transition: opacity 0.2s ease;
+}
+
+.phase-item.phase-completed {
+    opacity: 0.6;
+    background-color: var(--vscode-input-background);
+}
+
+.phase-title.completed {
+    text-decoration: line-through;
+    color: var(--vscode-descriptionForeground);
+}
+
+.phase-item input[type="checkbox"] {
+    margin-top: 2px;
+}
+
+.phase-info {
+    flex: 1;
+}
+
+.phase-title {
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.phase-objects {
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+    margin-top: 4px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.warning {
+    margin-top: 10px;
+    padding: 8px;
+    background-color: var(--vscode-inputValidation-warningBackground);
+    border-left: 3px solid var(--vscode-inputValidation-warningBorder);
+    border-radius: 2px;
+    font-size: 12px;
+}
+
+.warning.hidden {
+    display: none;
+}
+
+.org-config {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.org-select,
+.select-input,
+.text-input,
+.date-input {
+    width: 100%;
+    padding: 6px;
+    background-color: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border);
+    border-radius: 2px;
+    font-size: 13px;
+}
+
+.org-manual {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.org-manual label {
+    font-size: 12px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.org-manual input {
+    padding: 6px;
+    background-color: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border);
+    border-radius: 2px;
+    font-size: 13px;
+}
+
+.filter-section {
+    margin-bottom: 15px;
+}
+
+.filter-section label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+}
+
+.custom-filter-item {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+}
+
+.custom-filter-item select,
+.custom-filter-item input {
+    flex: 1;
+    padding: 6px;
+    background-color: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border);
+    border-radius: 2px;
+    font-size: 12px;
+}
+
+.btn-primary,
+.btn-secondary {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: opacity 0.2s;
+}
+
+.btn-primary {
+    background-color: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+}
+
+.btn-primary:hover {
+    opacity: 0.8;
+}
+
+.btn-secondary {
+    background-color: var(--vscode-button-secondaryBackground);
+    color: var(--vscode-button-secondaryForeground);
+}
+
+.btn-secondary:hover {
+    opacity: 0.8;
+}
+
+/* Configuration Management Buttons - Distinct colors for better visibility */
+#save-config {
+    background-color: var(--vscode-button-background, #0e639c);
+    color: var(--vscode-button-foreground, #ffffff);
+}
+
+#save-config:hover {
+    background-color: var(--vscode-button-hoverBackground, #1177bb);
+}
+
+#delete-config {
+    background-color: var(--vscode-errorForeground, #f48771);
+    color: #ffffff;
+}
+
+#delete-config:hover {
+    background-color: var(--vscode-errorForeground, #f48771);
+    opacity: 0.9;
+}
+
+#export-config,
+#import-config {
+    background-color: var(--vscode-textLink-foreground, #3794ff);
+    color: #ffffff;
+}
+
+#export-config:hover,
+#import-config:hover {
+    background-color: var(--vscode-textLink-activeForeground, #4da3ff);
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+.modal.show {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background-color: var(--vscode-editor-background);
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    max-width: 500px;
+    width: 90%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    animation: modalSlideIn 0.2s ease-out;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--vscode-foreground);
+}
+
+.modal-body {
+    padding: 20px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.modal-body p {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--vscode-foreground);
+}
+
+.modal-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--vscode-panel-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.modal-footer button {
+    min-width: 80px;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.action-buttons button {
+    width: 100%;
+}
+
+.help-text {
+    margin-bottom: 20px;
+    padding: 10px;
+    background-color: var(--vscode-textBlockQuote-background);
+    border-left: 3px solid var(--vscode-textLink-foreground);
+    border-radius: 2px;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.help-text p {
+    margin: 4px 0;
+}
+
+.help-text strong {
+    color: var(--vscode-textLink-foreground);
+}
+
+.individual-phases {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.individual-phase-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background-color: var(--vscode-editor-background);
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 4px;
+    gap: 10px;
+    transition: opacity 0.2s ease;
+}
+
+.individual-phase-item.phase-completed {
+    opacity: 0.6;
+    background-color: var(--vscode-input-background);
+}
+
+.individual-phase-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.individual-phase-title {
+    font-weight: 600;
+    margin-bottom: 4px;
+    font-size: 12px;
+    transition: all 0.2s ease;
+}
+
+.individual-phase-title.completed {
+    text-decoration: line-through;
+    color: var(--vscode-descriptionForeground);
+}
+
+.individual-phase-objects {
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.individual-phase-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.phase-complete-checkbox {
+    margin: 0;
+    cursor: pointer;
+}
+
+.phase-complete-label {
+    font-size: 11px;
+    color: var(--vscode-textLink-foreground);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border-radius: 3px;
+    transition: background-color 0.2s ease;
+}
+
+.phase-complete-label:hover {
+    background-color: var(--vscode-list-hoverBackground);
+}
+
+.btn-small {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.info-text {
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+    font-style: italic;
+    margin: 0;
+}
+
+.config-management {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.config-name-row {
+    display: flex;
+    gap: 8px;
+}
+
+.config-name-row input {
+    flex: 1;
+}
+
+.config-load-row {
+    display: flex;
+    gap: 8px;
+}
+
+.config-load-row select {
+    flex: 1;
+}
+
+.config-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.config-actions button {
+    flex: 1;
+}
+
+
