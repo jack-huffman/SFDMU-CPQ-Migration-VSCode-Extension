@@ -1,6 +1,7 @@
-import * as fs from 'fs-extra';
+import * as fs from 'fs/promises';
+import * as fsSync from 'fs';
 import * as path from 'path';
-import { MigrationConfig, PhaseConfig, ObjectFilter, PhaseObjectInfo } from '../models/migrationConfig';
+import { MigrationConfig, PhaseConfig, ObjectFilter, PhaseObjectInfo, DEFAULT_EXCLUDED_OBJECTS } from '../models/migrationConfig';
 
 // Phase definitions - Based on Salto CPQ migration best practices
 // Structure follows expert-recommended order for CPQ configuration migration
@@ -435,7 +436,7 @@ export function getPhaseDefinitions(includeProduct2: boolean): PhaseConfig[] {
 // Generate phase files
 export async function generatePhaseFiles(config: MigrationConfig): Promise<void> {
   const outputDir = path.resolve(config.outputDir);
-  await fs.ensureDir(outputDir);
+  await fs.mkdir(outputDir, { recursive: true });
   
   const phases = getPhaseDefinitions(config.includeProduct2);
   const selectedPhases = phases.filter(p => config.selectedPhases.includes(p.phaseNumber));
@@ -478,15 +479,25 @@ export async function generatePhaseFiles(config: MigrationConfig): Promise<void>
   // Generate JSON files for each phase
   for (const [phaseNum, objects] of phaseObjects) {
     const phaseDir = path.join(outputDir, `Phase ${phaseNum}`);
-    await fs.ensureDir(phaseDir);
+    await fs.mkdir(phaseDir, { recursive: true });
     
     // Define transactional objects to exclude at root level
     // This prevents SFDMU from auto-including them even if referenced via lookup fields
-    const excludedObjects = ['Account', 'Order', 'OrderItem', 'Opportunity', 'Quote', 'SBQQ__Quote__c', 'SBQQ__QuoteLine__c', 'Contract', 'SBQQ__Subscription__c', 'Asset'];
+    // Use config.excludedObjects if provided, otherwise use defaults
+    const excludedObjects = config.excludedObjects ? [...config.excludedObjects] : [...DEFAULT_EXCLUDED_OBJECTS];
     
-    // Only exclude Product2 if it's not being migrated
-    if (!config.includeProduct2) {
-      excludedObjects.push('Product2');
+    // Handle Product2 exclusion based on includeProduct2 setting
+    if (config.includeProduct2) {
+      // If Product2 is included, remove it from excluded objects
+      const product2Index = excludedObjects.indexOf('Product2');
+      if (product2Index > -1) {
+        excludedObjects.splice(product2Index, 1);
+      }
+    } else {
+      // If Product2 is not included, add it to excluded objects (if not already there)
+      if (!excludedObjects.includes('Product2')) {
+        excludedObjects.push('Product2');
+      }
     }
     
     const exportJson: any = {
@@ -543,7 +554,7 @@ export async function generatePhaseFiles(config: MigrationConfig): Promise<void>
     
     // Write export.json
     const exportPath = path.join(phaseDir, 'export.json');
-    await fs.writeJson(exportPath, exportJson, { spaces: 2 });
+    await fs.writeFile(exportPath, JSON.stringify(exportJson, null, 2), 'utf8');
   }
 }
 

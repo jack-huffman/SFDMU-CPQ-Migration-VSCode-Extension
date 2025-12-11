@@ -1,6 +1,20 @@
 (function() {
     const vscode = acquireVsCodeApi();
     
+    // Default excluded objects for configuration-only migrations
+    const DEFAULT_EXCLUDED_OBJECTS = [
+        'Account',
+        'Order',
+        'OrderItem',
+        'Opportunity',
+        'Quote',
+        'SBQQ__Quote__c',
+        'SBQQ__QuoteLine__c',
+        'Contract',
+        'SBQQ__Subscription__c',
+        'Asset'
+    ];
+    
     let currentConfig = {
         selectedPhases: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
         completedPhases: [],
@@ -10,6 +24,7 @@
         operation: 'Upsert',
         modifiedSince: '',
         customFilters: [],
+        excludedObjects: DEFAULT_EXCLUDED_OBJECTS,
         outputDir: 'cpq-config-only-migration'
     };
     
@@ -22,9 +37,14 @@
         setupEventListeners();
         setupCollapsibleSections();
         setupModal();
+        renderExcludedObjects(); // Initialize excluded objects UI
         requestPhaseDefinitions();
         requestOrgList();
         requestSavedConfigs();
+        // Check for existing phase files after a short delay to ensure outputDir is set
+        setTimeout(() => {
+            checkPhaseFiles();
+        }, 500);
     });
     
     function setupModal() {
@@ -95,6 +115,7 @@
         document.getElementById('include-product2').addEventListener('change', (e) => {
             currentConfig.includeProduct2 = e.target.checked;
             updateProduct2Warning();
+            updateExcludedObjectsForProduct2();
             requestPhaseDefinitions();
         });
         
@@ -137,6 +158,12 @@
         // Output directory
         document.getElementById('output-dir').addEventListener('input', (e) => {
             currentConfig.outputDir = e.target.value;
+            checkPhaseFiles();
+        });
+        
+        // Excluded objects
+        document.getElementById('excluded-objects').addEventListener('input', (e) => {
+            updateExcludedObjects();
         });
         
         // Actions
@@ -207,6 +234,30 @@
         vscode.postMessage({ command: 'listConfigs' });
     }
     
+    function checkPhaseFiles() {
+        if (currentConfig.outputDir) {
+            vscode.postMessage({ command: 'checkPhaseFiles', outputDir: currentConfig.outputDir });
+        }
+    }
+    
+    function updateGenerateButtonText(hasFiles) {
+        const button = document.getElementById('generate-files');
+        if (button) {
+            button.textContent = hasFiles ? 'Regenerate Migration Phases' : 'Generate Migration Phases';
+        }
+    }
+    
+    function toggleRunPhasesSection(hasFiles) {
+        const section = document.getElementById('run-individual-phases-section');
+        if (section) {
+            if (hasFiles) {
+                section.classList.remove('hidden');
+            } else {
+                section.classList.add('hidden');
+            }
+        }
+    }
+    
     function updateProduct2Warning() {
         const warning = document.getElementById('product2-warning');
         if (currentConfig.includeProduct2) {
@@ -228,6 +279,7 @@
     
     function generateFiles() {
         updateOrgConfig();
+        updateExcludedObjects(); // Update excluded objects from textarea
         
         // Validate
         if (!currentConfig.sourceOrg.username || !currentConfig.sourceOrg.instanceUrl) {
@@ -305,6 +357,56 @@
             }
         });
         currentConfig.customFilters = filters;
+    }
+    
+    function updateExcludedObjects() {
+        const textarea = document.getElementById('excluded-objects');
+        const text = textarea.value.trim();
+        if (text) {
+            // Split by newlines, filter out empty lines, and trim each line
+            currentConfig.excludedObjects = text.split('\n')
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+        } else {
+            // If empty, use defaults
+            currentConfig.excludedObjects = [...DEFAULT_EXCLUDED_OBJECTS];
+        }
+    }
+    
+    function renderExcludedObjects() {
+        const textarea = document.getElementById('excluded-objects');
+        if (currentConfig.excludedObjects && currentConfig.excludedObjects.length > 0) {
+            textarea.value = currentConfig.excludedObjects.join('\n');
+        } else {
+            textarea.value = DEFAULT_EXCLUDED_OBJECTS.join('\n');
+            currentConfig.excludedObjects = [...DEFAULT_EXCLUDED_OBJECTS];
+        }
+        // Ensure Product2 is handled correctly based on includeProduct2
+        updateExcludedObjectsForProduct2();
+    }
+    
+    function updateExcludedObjectsForProduct2() {
+        // Update excluded objects array based on includeProduct2
+        if (!currentConfig.excludedObjects) {
+            currentConfig.excludedObjects = [...DEFAULT_EXCLUDED_OBJECTS];
+        }
+        
+        if (currentConfig.includeProduct2) {
+            // Remove Product2 from excluded objects if it's there
+            const product2Index = currentConfig.excludedObjects.indexOf('Product2');
+            if (product2Index > -1) {
+                currentConfig.excludedObjects.splice(product2Index, 1);
+            }
+        } else {
+            // Add Product2 to excluded objects if it's not there
+            if (!currentConfig.excludedObjects.includes('Product2')) {
+                currentConfig.excludedObjects.push('Product2');
+            }
+        }
+        
+        // Update the textarea to reflect the change
+        const textarea = document.getElementById('excluded-objects');
+        textarea.value = currentConfig.excludedObjects.join('\n');
     }
     
     function renderPhases() {
@@ -566,6 +668,11 @@
             currentConfig.completedPhases = [];
         }
         
+        // Initialize excludedObjects if not present (for old configs)
+        if (!currentConfig.excludedObjects || currentConfig.excludedObjects.length === 0) {
+            currentConfig.excludedObjects = [...DEFAULT_EXCLUDED_OBJECTS];
+        }
+        
         // Ensure selectedPhases includes all available phases if it's missing some
         // This handles cases where old configs only had 10 phases
         if (phaseDefinitions.length > 0) {
@@ -585,6 +692,9 @@
         document.getElementById('dml-operation').value = config.operation || 'Upsert';
         document.getElementById('modified-since').value = config.modifiedSince || '';
         document.getElementById('output-dir').value = config.outputDir || 'cpq-config-only-migration';
+        
+        // Update excluded objects UI
+        renderExcludedObjects();
         
         // Update org fields
         if (config.sourceOrg) {
@@ -606,6 +716,8 @@
             renderIndividualPhases();
         }
         requestPhaseDefinitions();
+        // Check for existing phase files
+        checkPhaseFiles();
     }
     
     // Handle messages from extension
@@ -697,6 +809,11 @@
             case 'configImported':
                 loadConfig(message.config);
                 // Configuration imported - notification handled by backend
+                break;
+                
+            case 'phaseFilesStatus':
+                updateGenerateButtonText(message.hasFiles);
+                toggleRunPhasesSection(message.hasFiles);
                 break;
         }
     });

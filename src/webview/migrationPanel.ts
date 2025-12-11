@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import * as fs from 'fs-extra';
+import * as fs from 'fs/promises';
+import * as fsSync from 'fs';
 import { getPhaseDefinitions, generatePhaseFiles, getPhaseDescription, getPhaseComment } from '../services/phaseGenerator';
 import { getOrgList, getOrgDetails } from '../services/orgService';
 import { runSFDMU } from '../services/sfdmuRunner';
@@ -54,6 +55,9 @@ export class MigrationPanel {
                     case 'listConfigs':
                         await this.handleListConfigs();
                         return;
+                    case 'checkPhaseFiles':
+                        await this.handleCheckPhaseFiles(message.outputDir);
+                        return;
                     case 'exportConfig':
                         await this.handleExportConfig(message.config);
                         return;
@@ -95,7 +99,7 @@ export class MigrationPanel {
             {
                 enableScripts: true,
                 localResourceRoots: [
-                    vscode.Uri.joinPath(extensionUri, 'src', 'webview', 'ui')
+                    vscode.Uri.joinPath(extensionUri, 'out', 'webview', 'ui')
                 ],
                 retainContextWhenHidden: true
             }
@@ -126,22 +130,22 @@ export class MigrationPanel {
     private _getHtmlForWebview(webview: vscode.Webview): string {
         // Get paths to resources
         const scriptUri = webview.asWebviewUri(
-            vscode.Uri.joinPath(this._extensionUri, 'src', 'webview', 'ui', 'script.js')
+            vscode.Uri.joinPath(this._extensionUri, 'out', 'webview', 'ui', 'script.js')
         );
         const styleUri = webview.asWebviewUri(
-            vscode.Uri.joinPath(this._extensionUri, 'src', 'webview', 'ui', 'styles.css')
+            vscode.Uri.joinPath(this._extensionUri, 'out', 'webview', 'ui', 'styles.css')
         );
 
         // Read the HTML file
         const htmlPath = path.join(
             this._extensionUri.fsPath,
-            'src',
+            'out',
             'webview',
             'ui',
             'index.html'
         );
 
-        let html = fs.readFileSync(htmlPath, 'utf8');
+        let html = fsSync.readFileSync(htmlPath, 'utf8');
 
         // Replace resource paths with webview URIs
         html = html.replace(
@@ -185,6 +189,53 @@ export class MigrationPanel {
                 command: 'orgList',
                 orgs: [],
                 error: errorMsg
+            });
+        }
+    }
+
+    private async handleCheckPhaseFiles(outputDir: string) {
+        try {
+            if (!this._workspaceFolder) {
+                this._panel.webview.postMessage({
+                    command: 'phaseFilesStatus',
+                    hasFiles: false
+                });
+                return;
+            }
+
+            const resolvedOutputDir = path.resolve(this._workspaceFolder.uri.fsPath, outputDir);
+            let hasFiles = false;
+
+            // Check if at least one Phase directory with export.json exists
+            try {
+                await fs.access(resolvedOutputDir);
+                const entries = await fs.readdir(resolvedOutputDir);
+                for (const entry of entries) {
+                    if (entry.startsWith('Phase ')) {
+                        const phaseDir = path.join(resolvedOutputDir, entry);
+                        const exportJsonPath = path.join(phaseDir, 'export.json');
+                        try {
+                            await fs.access(exportJsonPath);
+                            hasFiles = true;
+                            break;
+                        } catch {
+                            // File doesn't exist, continue
+                        }
+                    }
+                }
+            } catch {
+                // Directory doesn't exist
+            }
+
+            this._panel.webview.postMessage({
+                command: 'phaseFilesStatus',
+                hasFiles: hasFiles
+            });
+        } catch (error: any) {
+            // If there's an error, assume no files exist
+            this._panel.webview.postMessage({
+                command: 'phaseFilesStatus',
+                hasFiles: false
             });
         }
     }
@@ -239,6 +290,12 @@ export class MigrationPanel {
 
             this.sendOutput('', 'info'); // Empty line for spacing
             this.sendOutput('Phase files ready. Use the "Run Individual Phases" section below to execute migrations.', 'info');
+            
+            // Notify UI that files have been generated
+            this._panel.webview.postMessage({
+                command: 'phaseFilesStatus',
+                hasFiles: true
+            });
         } catch (error: any) {
             this.sendOutput('', 'error'); // Empty line for spacing
             this.sendOutput(`✗ Error generating files: ${error.message}`, 'error');
@@ -259,7 +316,9 @@ export class MigrationPanel {
         for (const phase of selectedPhases) {
             const phaseDir = path.join(config.outputDir, `Phase ${phase.phaseNumber}`);
 
-            if (!await fs.pathExists(phaseDir)) {
+            try {
+                await fs.access(phaseDir);
+            } catch {
                 this.sendOutput(`Phase ${phase.phaseNumber} directory not found, skipping...`, 'error');
                 continue;
             }
@@ -475,7 +534,9 @@ export class MigrationPanel {
             const phaseDir = path.resolve(path.join(outputDir, `Phase ${phaseNumber}`));
 
             // Check if phase directory exists
-            if (!await fs.pathExists(phaseDir)) {
+            try {
+                await fs.access(phaseDir);
+            } catch {
                 this.sendOutput(`Phase ${phaseNumber} directory not found: ${phaseDir}`, 'error');
                 this.sendOutput(`Please generate phase files first using the "Generate Files" button.`, 'error');
                 return;
@@ -483,7 +544,9 @@ export class MigrationPanel {
             
             // Check if export.json exists
             const exportJsonPath = path.join(phaseDir, 'export.json');
-            if (!await fs.pathExists(exportJsonPath)) {
+            try {
+                await fs.access(exportJsonPath);
+            } catch {
                 this.sendOutput(`Phase ${phaseNumber} export.json not found at: ${exportJsonPath}`, 'error');
                 this.sendOutput(`Please generate phase files first using the "Generate Files" button.`, 'error');
                 return;

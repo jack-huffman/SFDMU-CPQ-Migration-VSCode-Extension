@@ -1,14 +1,24 @@
-import * as fs from 'fs-extra';
+import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { MigrationConfig } from '../models/migrationConfig';
 
 const CONFIG_DIR = path.join('.vscode', 'sfdmu-cpq', 'configs');
 
+// Helper function to check if path exists
+async function pathExists(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getConfigDir(workspaceFolder: vscode.WorkspaceFolder): Promise<string> {
   const workspacePath = workspaceFolder.uri.fsPath;
   const configPath = path.join(workspacePath, CONFIG_DIR);
-  await fs.ensureDir(configPath);
+  await fs.mkdir(configPath, { recursive: true });
   return configPath;
 }
 
@@ -21,7 +31,7 @@ export async function saveConfiguration(
   const safeName = configName.replace(/[^a-zA-Z0-9-_]/g, '_');
   const configPath = path.join(configDir, `${safeName}.json`);
   
-  await fs.writeJson(configPath, config, { spaces: 2 });
+  await fs.writeFile(configPath, JSON.stringify(config, null, 2), 'utf8');
 }
 
 export async function loadConfiguration(
@@ -31,11 +41,12 @@ export async function loadConfiguration(
   const configDir = await getConfigDir(workspaceFolder);
   const configPath = path.join(configDir, `${configName}.json`);
   
-  if (!await fs.pathExists(configPath)) {
+  if (!await pathExists(configPath)) {
     throw new Error(`Configuration "${configName}" not found`);
   }
   
-  return await fs.readJson(configPath);
+  const content = await fs.readFile(configPath, 'utf8');
+  return JSON.parse(content) as MigrationConfig;
 }
 
 export async function listConfigurations(
@@ -43,7 +54,7 @@ export async function listConfigurations(
 ): Promise<string[]> {
   const configDir = await getConfigDir(workspaceFolder);
   
-  if (!await fs.pathExists(configDir)) {
+  if (!await pathExists(configDir)) {
     return [];
   }
   
@@ -60,8 +71,8 @@ export async function deleteConfiguration(
   const configDir = await getConfigDir(workspaceFolder);
   const configPath = path.join(configDir, `${configName}.json`);
   
-  if (await fs.pathExists(configPath)) {
-    await fs.remove(configPath);
+  if (await pathExists(configPath)) {
+    await fs.unlink(configPath);
   }
 }
 

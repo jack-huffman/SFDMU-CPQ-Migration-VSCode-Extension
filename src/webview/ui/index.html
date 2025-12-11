@@ -57,7 +57,7 @@
                         <label>Or enter manually:</label>
                         <input type="text" id="source-org-username" placeholder="Username">
                         <input type="text" id="source-org-instance-url" placeholder="Instance URL">
-                        <input type="text" id="source-org-access-token" placeholder="Access Token (optional)">
+                        <input type="password" id="source-org-access-token" placeholder="Access Token (optional)">
                     </div>
                 </div>
             </div>
@@ -77,7 +77,7 @@
                         <label>Or enter manually:</label>
                         <input type="text" id="target-org-username" placeholder="Username">
                         <input type="text" id="target-org-instance-url" placeholder="Instance URL">
-                        <input type="text" id="target-org-access-token" placeholder="Access Token (optional)">
+                        <input type="password" id="target-org-access-token" placeholder="Access Token (optional)">
                     </div>
                 </div>
             </div>
@@ -115,6 +115,21 @@
                         <h4>Custom Filters</h4>
                         <div id="custom-filters"></div>
                         <button id="add-filter" class="btn-secondary">Add Filter</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Excluded Objects -->
+            <div class="section collapsible">
+                <div class="section-header" data-section="excluded-objects">
+                    <h3>Excluded Objects</h3>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="filter-section">
+                        <label>Objects to exclude from migration (one per line):</label>
+                        <textarea id="excluded-objects" class="text-input" rows="8" placeholder="Account&#10;Order&#10;OrderItem&#10;Opportunity&#10;Quote&#10;SBQQ__Quote__c&#10;SBQQ__QuoteLine__c&#10;Contract&#10;SBQQ__Subscription__c&#10;Asset"></textarea>
+                        <p class="help-text-small">These objects will be excluded from all phases. Product2 will be automatically added if "Include Product2" is unchecked.</p>
                     </div>
                 </div>
             </div>
@@ -169,7 +184,7 @@
             </div>
             
             <!-- Individual Phase Execution -->
-            <div class="section collapsible">
+            <div id="run-individual-phases-section" class="section collapsible hidden">
                 <div class="section-header" data-section="run-phases">
                     <h3>Run Individual Phases</h3>
                     <span class="collapse-icon">▼</span>

@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-username/your-repo.git"
+    "url": "https://github.com/jack-huffman/SFDMU-CPQ-Migration-VSCode-Extension"
   },
   "engines": {
     "vscode": "^1.80.0"
@@ -14,6 +14,9 @@
     "Other"
   ],
   "main": "./out/extension.js",
+  "activationEvents": [
+    "onCommand:sfdmu-cpq.openMigrationPanel"
+  ],
   "contributes": {
     "commands": [
       {
@@ -34,7 +37,8 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
+    "compile": "tsc -p ./ && npm run copy-webview",
+    "copy-webview": "node scripts/copy-webview.js",
     "watch": "tsc -watch -p ./",
     "package": "vsce package",
     "package:pre-release": "vsce package --pre-release"
@@ -45,8 +49,6 @@
     "@types/fs-extra": "^11.0.0",
     "typescript": "^5.0.0"
   },
-  "dependencies": {
-    "fs-extra": "^11.2.0"
-  }
+  "dependencies": {}
 }
 

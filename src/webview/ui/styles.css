@@ -186,6 +186,10 @@ h4 {
     display: none;
 }
 
+.hidden {
+    display: none !important;
+}
+
 .org-config {
     display: flex;
     gap: 8px;
@@ -252,6 +256,20 @@ h4 {
     border: 1px solid var(--vscode-input-border);
     border-radius: 2px;
     font-size: 12px;
+}
+
+textarea.text-input {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    resize: vertical;
+    min-height: 100px;
+}
+
+.help-text-small {
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+    margin-top: 5px;
+    font-style: italic;
 }
 
 .btn-primary,
